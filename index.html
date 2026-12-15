@@ -168,7 +168,9 @@ async function openAdd(){
   <label for="d">Tavsif</label><textarea id="d" rows="4" maxlength="2000"></textarea>
   <label for="p">Narx yoki maosh (so'm)</label><input id="p" inputmode="numeric" placeholder="Bo'sh qoldirsangiz: kelishiladi">
   <label for="ph">Telefon</label><input id="ph" inputmode="tel" value="${esc(me?.phone||'+998')}">
-  <label for="im">Rasmlar (5 tagacha)</label><input id="im" type="file" accept="image/*" multiple><div class="prev" id="pv"></div>
+  <label>Rasmlar (5 tagacha)</label>
+  <div class="acts" style="margin-top:0"><button type="button" class="btn alt" id="cam">Kamera</button><button type="button" class="btn alt" id="pick">Galereya</button></div>
+  <input id="im" type="file" accept="image/*" capture="environment" hidden><input id="ig" type="file" accept="image/*" multiple hidden><div class="prev" id="pv"></div>
   <p class="err" id="e" role="alert"></p>
   <div class="acts"><button class="btn alt" id="x">Bekor qilish</button><button class="btn" id="ok">E'lonni joylash</button></div>`;
   const fill=()=>{$('#c').innerHTML=opt(st.cats.filter(c=>c.section===$('#s').value))};
@@ -177,7 +179,9 @@ async function openAdd(){
   const pv=()=>{$('#pv').innerHTML='';files.forEach((f,i)=>{const w=document.createElement('div'),im=new Image(),b=document.createElement('button');
     im.src=URL.createObjectURL(f);im.alt='';b.textContent='\u00d7';b.setAttribute('aria-label',"Rasmni olib tashlash");
     b.onclick=()=>{files.splice(i,1);pv()};w.append(im,b);$('#pv').append(w)})};
-  $('#im').onchange=e=>{files=files.concat([...e.target.files]).slice(0,5);e.target.value='';pv()};
+  const add=e=>{files=files.concat([...e.target.files]).slice(0,5);e.target.value='';pv()};
+  $('#im').onchange=add;$('#ig').onchange=add;
+  $('#cam').onclick=()=>$('#im').click();$('#pick').onclick=()=>$('#ig').click();
   $('#ok').onclick=async()=>{
     const e=$('#e'),title=$('#t').value.trim(),ph=$('#ph').value.replace(/[\s()-]/g,''),pr=$('#p').value.replace(/\D/g,'');
     if(title.length<3){e.textContent='Sarlavhani yozing (kamida 3 belgi).';return}
