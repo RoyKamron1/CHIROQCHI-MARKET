@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chiroqchi Market</title>
+<meta name="theme-color" content="#25305a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--ink:#1b2236;--mut:#626b8a;--line:#e3e6f0;--ac:#f2a900;--acink:#2a1d00;--hd:#25305a;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#12162a;--card:#1b2140;--ink:#eef0f8;--mut:#a0a9c9;--line:#2b3358;--hd:#0d1124;--err:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--hd);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px 3px rgba(242,169,0,.55)}
+.lnk{background:none;border:0;color:#cfd5ee;padding:8px;cursor:pointer}
+.bar{position:sticky;top:0;background:var(--bg);padding:12px 16px 0;z-index:5}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+nav{display:flex;gap:4px;margin-top:8px;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:12px 4px;font-weight:600;color:var(--mut);cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ac)}
+main{padding:4px 16px 96px;max-width:720px;margin:0 auto}
+.row{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;cursor:pointer}
+.row h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:14px}
+.price{white-space:nowrap;font-size:17px}
+.top{display:inline-block;background:var(--ac);color:var(--acink);font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-right:6px}
+.empty{color:var(--mut);text-align:center;padding:40px 0}
+.btn{display:inline-block;background:var(--ac);color:var(--acink);border:0;border-radius:12px;padding:14px 20px;font-weight:700;text-decoration:none;cursor:pointer;text-align:center}
+.btn:disabled{opacity:.6}
+.btn.alt{background:none;border:1px solid var(--line);color:var(--ink)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px;gap:12px;background:var(--hd);color:#fff}
+.login .dot{width:44px;height:44px;box-shadow:0 0 40px 12px rgba(242,169,0,.5)}
+.login h1{margin:8px 0 0;font-size:30px}.login p{margin:0;color:#cfd5ee;max-width:320px}
+.hint{min-height:3em;font-size:15px}
+dialog{border:0;border-radius:18px;padding:20px;width:calc(100% - 24px);max-width:520px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,14,30,.6)}
+dialog h2{margin:0 0 8px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.acts{display:flex;gap:8px;margin-top:16px}.acts>*{flex:1}
+.err{color:var(--err);min-height:1.4em;margin:8px 0 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const URL_='https://cpjqktluhrlapajuzwsg.supabase.co';
+const KEY='sb_publishable_aK_yGEwlL5Ys2FJMKOriHw_kQz46IeV';
+const sb=supabase.createClient(URL_,KEY);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={tab:'tovar',q:'',cats:[],areas:[],list:[],view:'',uid:null};
+const nm=o=>(o&&(o.uz_latn||Object.values(o)[0]))||'';
+const money=n=>n==null?'Kelishiladi':Number(n).toLocaleString('ru-RU')+" so'm";
+function ago(d){const m=Math.floor((Date.now()-new Date(d))/6e4);if(m<60)return Math.max(m,1)+' daqiqa oldin';const h=Math.floor(m/60);return h<24?h+' soat oldin':Math.floor(h/24)+' kun oldin'}
+const post=(fn,body)=>fetch(URL_+'/functions/v1/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json());
+
+/* ---------- Kirish ---------- */
+let poll=null;
+function showLogin(){
+  clearInterval(poll);st.view='login';
+  $('#app').innerHTML=`<main class="login"><div class="dot"></div><h1>Chiroqchi Market</h1>
+  <p>Tovarlar, ishlar va ustalar: Chiroqchi tumani bo'yicha.</p>
+  <button class="btn" id="go">Telegram orqali kirish</button><div class="hint" id="msg"></div></main>`;
+  $('#go').onclick=startLogin;
+}
+async function startLogin(){
+  const b=$('#go'),m=$('#msg');b.disabled=true;m.textContent='Havola tayyorlanmoqda…';
+  try{
+    const {token,link}=await post('auth-start');if(!token)throw 0;
+    m.innerHTML=`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Telegramni ochish</a><p>Botda «Raqamni ulashish» tugmasini bosing, keyin shu yerga qayting.</p>`;
+    let n=0;
+    poll=setInterval(async()=>{
+      if(++n>300){showLogin();return}
+      try{
+        const c=await post('auth-check',{token});
+        if(c.status==='approved'){
+          clearInterval(poll);
+          const {error}=await sb.auth.verifyOtp({token_hash:c.token_hash,type:'magiclink'});
+          if(error){m.textContent="Kirishda xatolik. Qayta urinib ko'ring.";b.disabled=false}
+        }else if(c.status==='expired'||c.status==='error'){
+          clearInterval(poll);m.textContent="Havola eskirdi. Qayta urinib ko'ring.";b.disabled=false;
+        }
+      }catch(e){}
+    },2000);
+  }catch(e){m.textContent="Ulanib bo'lmadi. Internetni tekshirib, qayta urinib ko'ring.";b.disabled=false}
+}
+
+/* ---------- Asosiy ekran ---------- */
+async function showApp(){
+  clearInterval(poll);st.view='app';
+  $('#app').innerHTML=`<header><div class="brand"><span class="dot"></span>Chiroqchi Market</div><button class="lnk" id="out">Chiqish</button></header>
+  <div class="bar"><input id="q" type="search" placeholder="Qidirish" aria-label="Qidirish">
+  <nav role="tablist"><button role="tab" data-t="tovar">Tovarlar</button><button role="tab" data-t="ish">Ishlar</button></nav></div>
+  <main id="list" aria-live="polite"></main><button class="btn fab" id="add">+ E'lon qo'shish</button>`;
+  $('#out').onclick=()=>sb.auth.signOut();
+  $('#add').onclick=openAdd;
+  let t;$('#q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{st.q=e.target.value.trim();load()},300)};
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;tabs();load()});
+  tabs();
+  const [c,a]=await Promise.all([sb.from('categories').select('id,section,name').order('sort_order'),sb.from('areas').select('id,name').order('sort_order')]);
+  st.cats=c.data||[];st.areas=a.data||[];
+  load();
+}
+const tabs=()=>document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===st.tab));
+const catName=id=>nm(st.cats.find(c=>c.id===id)?.name);
+const areaName=id=>nm(st.areas.find(a=>a.id===id)?.name);
+
+async function load(){
+  const L=$('#list');L.innerHTML='<p class="empty">Yuklanmoqda…</p>';
+  let q=sb.from('listings').select('id,title,description,price,phone,created_at,top_until,category_id,area_id')
+    .eq('status','active').eq('section',st.tab).gt('expires_at',new Date().toISOString())
+    .order('created_at',{ascending:false}).limit(60);
+  if(st.q)q=q.ilike('search_text','%'+st.q.toLowerCase().replace(/[%_,()]/g,' ')+'%');
+  const {data,error}=await q;
+  if(error){L.innerHTML="<p class='empty'>E'lonlarni yuklab bo'lmadi. Sahifani yangilang.</p>";return}
+  const now=Date.now(),top=x=>x.top_until&&new Date(x.top_until)>now?1:0;
+  st.list=(data||[]).sort((a,b)=>top(b)-top(a));
+  if(!st.list.length){L.innerHTML=`<p class="empty">${st.q?'Hech narsa topilmadi.':"Hali e'lon yo'q. Birinchi bo'lib e'lon qo'shing."}</p>`;return}
+  L.innerHTML=st.list.map((x,i)=>`<button class="row" data-i="${i}"><div><h3>${top(x)?'<span class="top">TOP</span>':''}${esc(x.title)}</h3>
+    <div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div></div>
+    <b class="price">${money(x.price)}</b></button>`).join('');
+  L.querySelectorAll('.row').forEach(r=>r.onclick=()=>openDetail(st.list[r.dataset.i]));
+}
+
+/* ---------- E'lon sahifasi ---------- */
+function openDetail(x){
+  const d=$('#dlg'),p=esc(x.phone);
+  d.innerHTML=`<h2>${esc(x.title)}</h2><div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div>
+  <p><b class="price">${money(x.price)}</b></p><p style="white-space:pre-wrap">${esc(x.description||'')}</p>
+  <div class="acts"><a class="btn" href="tel:${p}">Qo'ng'iroq qilish</a><a class="btn alt" href="https://t.me/${p}" target="_blank" rel="noopener">Telegram</a></div>
+  <div class="acts"><button class="btn alt" id="cl">Yopish</button></div>`;
+  $('#cl').onclick=()=>d.close();d.showModal();
+}
+
+/* ---------- E'lon qo'shish ---------- */
+async function openAdd(){
+  const d=$('#dlg');
+  const {data:me}=await sb.from('profiles').select('phone').eq('id',st.uid).maybeSingle();
+  const opt=a=>a.map(o=>`<option value="${o.id}">${esc(nm(o.name))}</option>`).join('');
+  d.innerHTML=`<h2>Yangi e'lon</h2>
+  <label for="s">Bo'lim</label><select id="s"><option value="tovar">Tovarlar</option><option value="ish">Ishlar</option></select>
+  <label for="c">Kategoriya</label><select id="c"></select>
+  <label for="a">Mahalla</label><select id="a">${opt(st.areas)}</select>
+  <label for="t">Sarlavha</label><input id="t" maxlength="100" placeholder="Masalan: Samsung A54, yangi">
+  <label for="d">Tavsif</label><textarea id="d" rows="4" maxlength="2000"></textarea>
+  <label for="p">Narx yoki maosh (so'm)</label><input id="p" inputmode="numeric" placeholder="Bo'sh qoldirsangiz: kelishiladi">
+  <label for="ph">Telefon</label><input id="ph" inputmode="tel" value="${esc(me?.phone||'+998')}">
+  <p class="err" id="e" role="alert"></p>
+  <div class="acts"><button class="btn alt" id="x">Bekor qilish</button><button class="btn" id="ok">E'lonni joylash</button></div>`;
+  const fill=()=>{$('#c').innerHTML=opt(st.cats.filter(c=>c.section===$('#s').value))};
+  fill();$('#s').onchange=fill;$('#x').onclick=()=>d.close();
+  $('#ok').onclick=async()=>{
+    const e=$('#e'),title=$('#t').value.trim(),ph=$('#ph').value.replace(/[\s()-]/g,''),pr=$('#p').value.replace(/\D/g,'');
+    if(title.length<3){e.textContent='Sarlavhani yozing (kamida 3 belgi).';return}
+    if(!/^\+998\d{9}$/.test(ph)){e.textContent="Telefon +998901234567 ko'rinishida bo'lsin.";return}
+    $('#ok').disabled=true;e.textContent='';
+    const desc=$('#d').value.trim();
+    const {error}=await sb.from('listings').insert({owner_id:st.uid,section:$('#s').value,category_id:$('#c').value||null,area_id:$('#a').value||null,
+      title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:(title+' '+desc).toLowerCase()});
+    if(error){e.textContent="Joylab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;return}
+    d.close();st.tab=$('#s').value;tabs();load();
+  };
+  d.showModal();
+}
+
+/* ---------- Sessiya ---------- */
+sb.auth.onAuthStateChange((ev,s)=>{
+  st.uid=s?.user?.id||null;
+  if(s&&st.view!=='app')showApp();
+  else if(!s&&st.view!=='login')showLogin();
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
