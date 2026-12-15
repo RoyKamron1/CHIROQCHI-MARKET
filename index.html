@@ -32,6 +32,12 @@ main{padding:4px 16px 96px;max-width:720px;margin:0 auto}
 .top{display:inline-block;background:var(--ac);color:var(--acink);font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;margin-right:6px}
 .empty{color:var(--mut);text-align:center;padding:40px 0}
 .row>div{flex:1;min-width:0}
+.mine{padding:14px 0;border-bottom:1px solid var(--line)}
+.mine h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-right:6px}
+.tag.ok{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+.macts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.macts button{padding:8px 12px;font-size:14px;border-radius:10px}
 .thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:none;background:var(--line)}
 .gal{display:flex;gap:8px;overflow-x:auto;margin:12px 0;scroll-snap-type:x mandatory}
 .gal img{height:220px;max-width:85%;border-radius:12px;scroll-snap-align:start;object-fit:cover;background:var(--line)}
@@ -106,7 +112,7 @@ async function showApp(){
   clearInterval(poll);st.view='app';
   $('#app').innerHTML=`<header><div class="brand"><span class="dot"></span>Chiroqchi Market</div><button class="lnk" id="out">Chiqish</button></header>
   <div class="bar"><input id="q" type="search" placeholder="Qidirish" aria-label="Qidirish">
-  <nav role="tablist"><button role="tab" data-t="tovar">Tovarlar</button><button role="tab" data-t="ish">Ishlar</button></nav></div>
+  <nav role="tablist"><button role="tab" data-t="tovar">Tovarlar</button><button role="tab" data-t="ish">Ishlar</button><button role="tab" data-t="mine">Meniki</button></nav></div>
   <main id="list" aria-live="polite"></main><button class="btn fab" id="add">+ E'lon qo'shish</button>`;
   $('#out').onclick=()=>sb.auth.signOut();
   $('#add').onclick=openAdd;
@@ -123,6 +129,7 @@ const areaName=id=>nm(st.areas.find(a=>a.id===id)?.name);
 
 async function load(){
   const L=$('#list');L.innerHTML='<p class="empty">Yuklanmoqda…</p>';
+  if(st.tab==='mine')return loadMine();
   let q=sb.from('listings').select('id,title,description,price,phone,images,created_at,top_until,category_id,area_id')
     .eq('status','active').eq('section',st.tab).gt('expires_at',new Date().toISOString())
     .order('created_at',{ascending:false}).limit(60);
@@ -136,6 +143,63 @@ async function load(){
     <div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div></div>
     <b class="price">${money(x.price)}</b></button>`).join('');
   L.querySelectorAll('.row').forEach(r=>r.onclick=()=>openDetail(st.list[r.dataset.i]));
+}
+
+/* ---------- Mening e'lonlarim ---------- */
+const DAY=864e5;
+async function loadMine(){
+  const L=$('#list');
+  const {data,error}=await sb.from('listings').select('id,title,description,price,phone,images,status,expires_at,category_id,area_id,created_at')
+    .eq('owner_id',st.uid).order('created_at',{ascending:false});
+  if(error){L.innerHTML="<p class='empty'>E'lonlaringizni yuklab bo'lmadi. Sahifani yangilang.</p>";return}
+  st.mine=data||[];
+  if(!st.mine.length){L.innerHTML=`<p class="empty">Sizda hali e'lon yo'q. «E'lon qo'shish» tugmasini bosing.</p>`;return}
+  const live=x=>x.status==='active'&&new Date(x.expires_at)>Date.now();
+  const lab=x=>x.status==='sold'?'Sotildi':x.status==='hidden'?'Yashirilgan':live(x)?'Faol':'Muddati tugagan';
+  const left=x=>Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/DAY));
+  L.innerHTML=st.mine.map((x,i)=>`<article class="mine"><h3><span class="tag ${live(x)?'ok':''}">${lab(x)}</span>${esc(x.title)}</h3>
+    <div class="meta"><span>${money(x.price)}</span><span>${live(x)?left(x)+' kun qoldi':ago(x.created_at)}</span></div>
+    <div class="macts">${live(x)?`<button class="btn alt" data-a="sold" data-i="${i}">Sotildi</button><button class="btn alt" data-a="ext" data-i="${i}">Muddatni uzaytirish</button>`
+      :x.status==='hidden'?'':`<button class="btn" data-a="ext" data-i="${i}">Qayta faollashtirish</button>`}
+    <button class="btn alt" data-a="edit" data-i="${i}">Tahrirlash</button><button class="btn alt" data-a="del" data-i="${i}">O'chirish</button></div></article>`).join('');
+  L.onclick=async e=>{
+    const b=e.target.closest('button[data-a]');if(!b)return;
+    const x=st.mine[b.dataset.i],a=b.dataset.a;b.disabled=true;
+    if(a==='edit'){openEdit(x);return}
+    if(a==='del'){
+      if(!confirm("E'lon butunlay o'chirilsinmi?")){b.disabled=false;return}
+      const paths=(x.images||[]).map(u=>decodeURIComponent(u.split('/listing-images/')[1]||'')).filter(Boolean);
+      if(paths.length)await sb.storage.from('listing-images').remove(paths);
+      const {error}=await sb.from('listings').delete().eq('id',x.id);
+      if(error){alert("O'chirib bo'lmadi. Qayta urinib ko'ring.");b.disabled=false;return}
+      return loadMine();
+    }
+    const patch=a==='sold'?{status:'sold'}:{status:'active',expires_at:new Date(Date.now()+30*DAY).toISOString()};
+    const {error}=await sb.from('listings').update(patch).eq('id',x.id);
+    if(error){alert("Saqlab bo'lmadi. Qayta urinib ko'ring.");b.disabled=false;return}
+    loadMine();
+  };
+}
+function openEdit(x){
+  const d=$('#dlg');
+  d.innerHTML=`<h2>E'lonni tahrirlash</h2>
+  <label for="t">Sarlavha</label><input id="t" maxlength="100" value="${esc(x.title)}">
+  <label for="d">Tavsif</label><textarea id="d" rows="4" maxlength="2000">${esc(x.description||'')}</textarea>
+  <label for="p">Narx yoki maosh (so'm)</label><input id="p" inputmode="numeric" value="${x.price??''}">
+  <label for="ph">Telefon</label><input id="ph" inputmode="tel" value="${esc(x.phone)}">
+  <p class="err" id="e" role="alert"></p>
+  <div class="acts"><button class="btn alt" id="x">Bekor qilish</button><button class="btn" id="ok">Saqlash</button></div>`;
+  $('#x').onclick=()=>{d.close();loadMine()};
+  $('#ok').onclick=async()=>{
+    const e=$('#e'),title=$('#t').value.trim(),ph=$('#ph').value.replace(/[\s()-]/g,''),pr=$('#p').value.replace(/\D/g,''),desc=$('#d').value.trim();
+    if(title.length<3){e.textContent='Sarlavhani yozing (kamida 3 belgi).';return}
+    if(!/^\+998\d{9}$/.test(ph)){e.textContent="Telefon +998901234567 ko'rinishida bo'lsin.";return}
+    $('#ok').disabled=true;
+    const {error}=await sb.from('listings').update({title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:(title+' '+desc).toLowerCase()}).eq('id',x.id);
+    if(error){e.textContent="Saqlab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;return}
+    d.close();loadMine();
+  };
+  d.showModal();
 }
 
 /* ---------- E'lon sahifasi ---------- */
