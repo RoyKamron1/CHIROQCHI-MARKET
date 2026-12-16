@@ -19,6 +19,7 @@ async function showApp(){
   tabs();
   const [c,a]=await Promise.all([sb.from('categories').select('id,section,name').order('sort_order'),sb.from('areas').select('id,name').order('sort_order')]);
   st.cats=c.data||[];st.areas=a.data||[];
+  const {data:rl}=await sb.from('profiles').select('role').eq('id',st.uid).maybeSingle();st.isAdmin=rl?.role==='admin';
   go('home');
 }
 const tabs=()=>{document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===st.tab));

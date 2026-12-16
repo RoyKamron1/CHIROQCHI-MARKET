@@ -61,8 +61,9 @@ function openProvDetail(x){
   ${ar.length?`<p class="meta"><span>Boradigan joylar: ${esc(ar.join(', '))}</span></p>`:''}
   <p style="white-space:pre-wrap">${u(x.bio||'')}</p>
   <div class="acts"><a class="btn" href="tel:${p}">Qo'ng'iroq qilish</a><a class="btn alt" href="https://t.me/${p}" target="_blank" rel="noopener">Telegram</a></div>
+  ${modHtml('provider',x)}
   <div class="acts"><button class="btn alt" id="cl">Yopish</button></div>`;
-  $('#cl').onclick=()=>d.close();d.showModal();
+  $('#cl').onclick=()=>d.close();bindMod(d,'provider',x);d.showModal();
 }
 async function openProv(x){
   const d=$('#dlg'),xc=st.cats.filter(c=>c.section==='xizmat');

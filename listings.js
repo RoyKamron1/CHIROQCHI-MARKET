@@ -4,7 +4,7 @@ async function load(){
   const L=$('#list');L.innerHTML='<p class="empty">Yuklanmoqda…</p>';
   if(st.tab==='prov')return loadProvs();
   if(st.tab==='mine')return loadMine();
-  let q=sb.from('listings').select('id,title,description,price,phone,images,created_at,top_until,category_id,area_id')
+  let q=sb.from('listings').select('id,owner_id,title,description,price,phone,images,created_at,top_until,category_id,area_id')
     .eq('status','active').eq('section',st.tab).gt('expires_at',new Date().toISOString())
     .order('created_at',{ascending:false}).limit(60);
   if(st.q)q=q.ilike('search_text','%'+lat(st.q).replace(/[%_,()]/g,' ')+'%');
@@ -26,8 +26,9 @@ function openDetail(x){
   d.innerHTML=`<h2>${u(x.title)}</h2><div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div>
   ${x.images?.length?`<div class="gal">${x.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}<p><b class="price">${money(x.price)}</b></p><p style="white-space:pre-wrap">${u(x.description||'')}</p>
   <div class="acts"><a class="btn" href="tel:${p}">Qo'ng'iroq qilish</a><a class="btn alt" href="https://t.me/${p}" target="_blank" rel="noopener">Telegram</a></div>
+  ${modHtml('listing',x)}
   <div class="acts"><button class="btn alt" id="cl">Yopish</button></div>`;
-  $('#cl').onclick=()=>d.close();d.showModal();
+  $('#cl').onclick=()=>d.close();bindMod(d,'listing',x);d.showModal();
 }
 
 /* ---------- Rasm: kichraytirish ---------- */

@@ -15,25 +15,26 @@ async function loadMine(){
   const me=r3.data||{},nmv=me.full_name||'Foydalanuvchi';
   const hdr=`<section class="me"><div class="thumb av">${u(initial(nmv))}</div><div><h2>${u(nmv)}</h2><div class="meta"><span>${u(me.phone||'')}</span></div></div></section>`;
   const lb=(l,t)=>`<button class="tile" data-a="lang" data-l="${l}" aria-pressed="${LANG===l}">${t}</button>`;
-  const foot=`<h2 class="gh">Til</h2><div class="tiles" translate="no">${lb('uz_latn',"O'zbekcha")}${lb('uz_cyrl','Ўзбекча')}</div>
+  const foot=`${st.isAdmin?`<h2 class="gh">Admin</h2><div class="macts"><button class="btn alt" data-a="reports">Shikoyatlar</button></div>`:''}<h2 class="gh">Til</h2><div class="tiles" translate="no">${lb('uz_latn',"O'zbekcha")}${lb('uz_cyrl','Ўзбекча')}</div>
     <div class="macts" style="margin-top:28px"><button class="btn alt" data-a="out">Chiqish</button></div>`;
   const mp=st.myProv,pcard=mp?`<article class="mine"><h3><span class="tag ${mp.is_verified?'ok':''}">${mp.is_verified?'Tasdiqlangan usta':'Usta profili'}</span>${u(mp.display_name)}</h3>
     <div class="meta"><span>${esc(catName(mp.category_id))}</span><span>${range(mp)}</span></div>
     <div class="macts"><button class="btn alt" data-a="pedit">Tahrirlash</button></div></article>`:'';
   if(!st.mine.length){L.innerHTML=hdr+pcard+`<p class="empty">${mp?"Tovar yoki ish e'loningiz yo'q.":"Sizda hali e'lon yo'q. «E'lon berish» tugmasini bosing."}</p>`+foot;bindMine(L);return}
   const live=x=>x.status==='active'&&new Date(x.expires_at)>Date.now();
-  const lab=x=>x.status==='sold'?'Sotildi':x.status==='hidden'?'Yashirilgan':live(x)?'Faol':'Muddati tugagan';
+  const lab=x=>x.status==='sold'?'Sotildi':x.status==='blocked'?'Bloklangan':x.status==='hidden'?'Yashirilgan':live(x)?'Faol':'Muddati tugagan';
   const left=x=>Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/DAY));
   L.innerHTML=hdr+pcard+`<h2 class="gh">Mening e'lonlarim</h2>`+st.mine.map((x,i)=>`<article class="mine"><h3><span class="tag ${live(x)?'ok':''}">${lab(x)}</span>${u(x.title)}</h3>
     <div class="meta"><span>${money(x.price)}</span><span>${live(x)?left(x)+' kun qoldi':ago(x.created_at)}</span></div>
     <div class="macts">${live(x)?`<button class="btn alt" data-a="sold" data-i="${i}">Sotildi</button><button class="btn alt" data-a="ext" data-i="${i}">Muddatni uzaytirish</button>`
-      :x.status==='hidden'?'':`<button class="btn" data-a="ext" data-i="${i}">Qayta faollashtirish</button>`}
-    <button class="btn alt" data-a="edit" data-i="${i}">Tahrirlash</button><button class="btn alt" data-a="del" data-i="${i}">O'chirish</button></div></article>`).join('')+foot;
+      :(x.status==='hidden'||x.status==='blocked')?'':`<button class="btn" data-a="ext" data-i="${i}">Qayta faollashtirish</button>`}
+    ${x.status==='blocked'?'':`<button class="btn alt" data-a="edit" data-i="${i}">Tahrirlash</button>`}<button class="btn alt" data-a="del" data-i="${i}">O'chirish</button></div></article>`).join('')+foot;
   bindMine(L);
 }
 function bindMine(L){
   L.onclick=async e=>{
     const b=e.target.closest('button[data-a]');if(!b)return;
+    if(b.dataset.a==='reports'){openReports();return}
     if(b.dataset.a==='lang'){setLang(b.dataset.l);loadMine();return}
     if(b.dataset.a==='out'){sb.auth.signOut();return}
     if(b.dataset.a==='pedit'){openProv(st.myProv);return}
