@@ -16,7 +16,8 @@ async function loadMine(){
   const hdr=`<section class="me"><div class="thumb av">${u(initial(nmv))}</div><div><h2>${u(nmv)}</h2><div class="meta"><span>${u(me.phone||'')}</span></div></div></section>`;
   const lb=(l,t)=>`<button class="tile" data-a="lang" data-l="${l}" aria-pressed="${LANG===l}">${t}</button>`;
   const foot=`${st.isAdmin?`<h2 class="gh">Admin</h2><div class="macts"><button class="btn alt" data-a="reports">Shikoyatlar</button></div>`:''}<h2 class="gh">Til</h2><div class="tiles" translate="no">${lb('uz_latn',"O'zbekcha")}${lb('uz_cyrl','Ўзбекча')}</div>
-    <div class="macts" style="margin-top:28px"><button class="btn alt" data-a="out">Chiqish</button></div>`;
+    <div class="macts" style="margin-top:28px"><button class="btn alt" data-a="out">Chiqish</button></div>
+    <p class="meta" translate="no" style="margin-top:20px"><span>Versiya ${APP_VERSION}</span></p>`;
   const mp=st.myProv,pcard=mp?`<article class="mine"><h3><span class="tag ${mp.is_verified?'ok':''}">${mp.is_verified?'Tasdiqlangan usta':'Usta profili'}</span>${u(mp.display_name)}</h3>
     <div class="meta"><span>${esc(catName(mp.category_id))}</span><span>${range(mp)}</span></div>
     <div class="macts"><button class="btn alt" data-a="pedit">Tahrirlash</button></div></article>`:'';
