@@ -50,6 +50,7 @@ nav button{font-size:15px}
 .tiles{display:flex;flex-wrap:wrap;gap:8px}
 .tile,.chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:10px 14px;cursor:pointer}
 .chip{margin:10px 0 2px;background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:700}
+.tile[aria-pressed=true]{background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:700}
 .me{display:flex;gap:14px;align-items:center;padding:14px 0}.me h2{margin:0;font-size:20px}
 .thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;flex:none;background:var(--line)}
 .gal{display:flex;gap:8px;overflow-x:auto;margin:12px 0;scroll-snap-type:x mandatory}
@@ -87,6 +88,55 @@ const st={tab:'tovar',q:'',cats:[],areas:[],list:[],view:'',uid:null};
 const nm=o=>(o&&(o.uz_latn||Object.values(o)[0]))||'';
 const money=n=>n==null?'Kelishiladi':Number(n).toLocaleString('ru-RU')+" so'm";
 function ago(d){const m=Math.floor((Date.now()-new Date(d))/6e4);if(m<60)return Math.max(m,1)+' daqiqa oldin';const h=Math.floor(m/60);return h<24?h+' soat oldin':Math.floor(h/24)+' kun oldin'}
+
+/* ---------- Til: lotin / kirill ---------- */
+let LANG=(()=>{try{return localStorage.getItem('lang')||'uz_latn'}catch(e){return 'uz_latn'}})();
+const U1={"o'":'ў',"g'":'ғ',sh:'ш',ch:'ч',ng:'нг',yo:'ё',yu:'ю',ya:'я',ye:'е'};
+const U2={a:'а',b:'б',d:'д',f:'ф',g:'г',h:'ҳ',i:'и',j:'ж',k:'к',l:'л',m:'м',n:'н',o:'о',p:'п',q:'қ',r:'р',s:'с',t:'т',u:'у',v:'в',x:'х',y:'й',z:'з'};
+function cyr(s){
+  s=s.replace(/[\u02bb\u02bc\u2018\u2019`\u00b4]/g,"'");
+  let out='',i=0;const isL=c=>/[a-z]/i.test(c||'');
+  const put=(r,n)=>{const c=s[i],up=c!==c.toLowerCase();
+    if(up)r=(n>1&&s[i+1]!==s[i+1].toLowerCase())||n===1?r.toUpperCase():r[0].toUpperCase()+r.slice(1);
+    out+=r;i+=n};
+  while(i<s.length){
+    const c=s[i],lc=c.toLowerCase(),t3=s.substr(i,3).toLowerCase(),t2=s.substr(i,2).toLowerCase();
+    if(t3==="ng'"){const up=c!==lc;out+=up?'НҒ':'нғ';i+=3}
+    else if(U1[t2]&&!(t2==='yo'&&s[i+2]==="'")){put(U1[t2],2)}
+    else if(lc==='e'){put(isL(s[i-1])?'е':'э',1)}
+    else if(U2[lc]){put(U2[lc],1)}
+    else if(c==="'"&&isL(s[i-1])&&isL(s[i+1])){out+='ъ';i++}
+    else{out+=c;i++}
+  }
+  return out;
+}
+const C2L={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'x','ц':'ts','ч':'ch','ш':'sh','щ':'sh','ъ':"'",'ы':'i','ь':'','э':'e','ю':'yu','я':'ya','ў':"o'",'қ':'q','ғ':"g'",'ҳ':'h'};
+const lat=s=>String(s||'').toLowerCase().replace(/[\u02bb\u02bc\u2018\u2019`\u00b4]/g,"'").replace(/[а-яёўқғҳ]/g,c=>C2L[c]??c);
+const X=s=>LANG==='uz_cyrl'?cyr(s):s;
+const SRC=new WeakMap(),ATS=new WeakMap(),SKIP=new Set(['SCRIPT','STYLE','TEXTAREA']),AT=['placeholder','aria-label','title'];
+function tr(n){
+  if(n.nodeType===3){
+    const p=n.parentElement;if(!p||SKIP.has(p.tagName)||p.closest('[translate=no]'))return;
+    if(!SRC.has(n))SRC.set(n,n.nodeValue);
+    const v=X(SRC.get(n));if(n.nodeValue!==v)n.nodeValue=v;
+  }else if(n.nodeType===1){
+    if(SKIP.has(n.tagName)||n.getAttribute('translate')==='no')return;
+    let o=ATS.get(n);
+    for(const a of AT)if(n.hasAttribute(a)){o=o||{};if(!(a in o))o[a]=n.getAttribute(a);const v=X(o[a]);if(n.getAttribute(a)!==v)n.setAttribute(a,v)}
+    if(o)ATS.set(n,o);
+    n.childNodes.forEach(tr);
+  }
+}
+const mo=new MutationObserver(ms=>{
+  if(LANG==='uz_latn')return;
+  for(const m of ms){m.addedNodes.forEach(tr);if(m.type==='characterData')tr(m.target)}
+  mo.takeRecords();
+});
+mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+function applyLang(){document.documentElement.lang=LANG==='uz_cyrl'?'uz-Cyrl':'uz';tr(document.body);mo.takeRecords()}
+function setLang(l){LANG=l;try{localStorage.setItem('lang',l)}catch(e){}applyLang();sb.from('profiles').update({language:l}).eq('id',st.uid).then(()=>{})}
+const u=s=>`<span translate="no">${esc(s)}</span>`;
+if(LANG!=='uz_latn')applyLang();
 const post=(fn,body)=>fetch(URL_+'/functions/v1/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(r=>r.json());
 
 /* ---------- Kirish ---------- */
@@ -153,14 +203,14 @@ async function load(){
   let q=sb.from('listings').select('id,title,description,price,phone,images,created_at,top_until,category_id,area_id')
     .eq('status','active').eq('section',st.tab).gt('expires_at',new Date().toISOString())
     .order('created_at',{ascending:false}).limit(60);
-  if(st.q)q=q.ilike('search_text','%'+st.q.toLowerCase().replace(/[%_,()]/g,' ')+'%');
+  if(st.q)q=q.ilike('search_text','%'+lat(st.q).replace(/[%_,()]/g,' ')+'%');
   if(st.lcat)q=q.eq('category_id',st.lcat);
   const {data,error}=await q;
   if(error){L.innerHTML="<p class='empty'>E'lonlarni yuklab bo'lmadi. Sahifani yangilang.</p>";return}
   const now=Date.now(),top=x=>x.top_until&&new Date(x.top_until)>now?1:0;
   st.list=(data||[]).sort((a,b)=>top(b)-top(a));
   if(!st.list.length){L.innerHTML=chipHtml()+`<p class="empty">${st.q?'Hech narsa topilmadi.':"Hali e'lon yo'q. Birinchi bo'lib e'lon qo'shing."}</p>`;return}
-  L.innerHTML=chipHtml()+st.list.map((x,i)=>`<button class="row" data-i="${i}">${x.images?.[0]?`<img class="thumb" src="${esc(x.images[0])}" alt="" loading="lazy">`:''}<div><h3>${top(x)?'<span class="top">TOP</span>':''}${esc(x.title)}</h3>
+  L.innerHTML=chipHtml()+st.list.map((x,i)=>`<button class="row" data-i="${i}">${x.images?.[0]?`<img class="thumb" src="${esc(x.images[0])}" alt="" loading="lazy">`:''}<div><h3>${top(x)?'<span class="top">TOP</span>':''}${u(x.title)}</h3>
     <div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div></div>
     <b class="price">${money(x.price)}</b></button>`).join('');
   L.querySelectorAll('.row').forEach(r=>r.onclick=()=>openDetail(st.list[r.dataset.i]));
@@ -237,13 +287,13 @@ async function loadProvs(){
   st.allProvs=data||[];st.myProv=st.allProvs.find(x=>x.user_id===st.uid)||null;tabs();renderProvs();
 }
 function renderProvs(){
-  const L=$('#list'),q=st.q.toLowerCase();
-  st.provs=st.allProvs.filter(x=>(!st.pcat||x.category_id===st.pcat)&&(!q||(x.display_name+' '+(x.bio||'')+' '+catName(x.category_id)).toLowerCase().includes(q)))
+  const L=$('#list'),q=lat(st.q);
+  st.provs=st.allProvs.filter(x=>(!st.pcat||x.category_id===st.pcat)&&(!q||lat(x.display_name+' '+(x.bio||'')+' '+catName(x.category_id)).includes(q)))
     .sort((a,b)=>b.is_verified-a.is_verified);
   const opts=st.cats.filter(c=>c.section==='xizmat').map(c=>`<option value="${c.id}" ${c.id===st.pcat?'selected':''}>${esc(nm(c.name))}</option>`).join('');
   L.innerHTML=`<select id="pc" aria-label="Kasb bo'yicha" style="margin:8px 0"><option value="">Barcha kasblar</option>${opts}</select>`+
-    (st.provs.length?st.provs.map((x,i)=>`<button class="row" data-i="${i}">${x.images?.[0]?`<img class="thumb" src="${esc(x.images[0])}" alt="" loading="lazy">`:`<div class="thumb av">${esc(initial(x.display_name))}</div>`}
-      <div><h3>${esc(x.display_name)}${x.is_verified?' <span class="tag ok">Tasdiqlangan</span>':''}</h3>
+    (st.provs.length?st.provs.map((x,i)=>`<button class="row" data-i="${i}">${x.images?.[0]?`<img class="thumb" src="${esc(x.images[0])}" alt="" loading="lazy">`:`<div class="thumb av">${u(initial(x.display_name))}</div>`}
+      <div><h3>${u(x.display_name)}${x.is_verified?' <span class="tag ok">Tasdiqlangan</span>':''}</h3>
       <div class="meta"><span>${esc(catName(x.category_id))}</span>${x.experience_years?`<span>${x.experience_years} yil tajriba</span>`:''}</div>
       <div class="meta"><span>${range(x)}</span></div></div></button>`).join('')
     :`<p class="empty">${st.q||st.pcat?'Hech narsa topilmadi.':"Hali ustalar yo'q. Birinchi bo'lib qo'shiling."}</p>`);
@@ -252,12 +302,12 @@ function renderProvs(){
 }
 function openProvDetail(x){
   const d=$('#dlg'),p=esc(x.phone),ar=(x.area_ids||[]).map(areaName).filter(Boolean);
-  d.innerHTML=`<h2>${esc(x.display_name)}${x.is_verified?' <span class="tag ok">Tasdiqlangan</span>':''}</h2>
+  d.innerHTML=`<h2>${u(x.display_name)}${x.is_verified?' <span class="tag ok">Tasdiqlangan</span>':''}</h2>
   <div class="meta"><span>${esc(catName(x.category_id))}</span>${x.experience_years?`<span>${x.experience_years} yil tajriba</span>`:''}</div>
   ${x.images?.length?`<div class="gal">${x.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}
   <p><b class="price">${range(x)}</b></p>
   ${ar.length?`<p class="meta"><span>Boradigan joylar: ${esc(ar.join(', '))}</span></p>`:''}
-  <p style="white-space:pre-wrap">${esc(x.bio||'')}</p>
+  <p style="white-space:pre-wrap">${u(x.bio||'')}</p>
   <div class="acts"><a class="btn" href="tel:${p}">Qo'ng'iroq qilish</a><a class="btn alt" href="https://t.me/${p}" target="_blank" rel="noopener">Telegram</a></div>
   <div class="acts"><button class="btn alt" id="cl">Yopish</button></div>`;
   $('#cl').onclick=()=>d.close();d.showModal();
@@ -323,16 +373,18 @@ async function loadMine(){
   if(r1.error){L.innerHTML="<p class='empty'>E'lonlaringizni yuklab bo'lmadi. Sahifani yangilang.</p>";return}
   st.mine=r1.data||[];st.myProv=r2.data||null;
   const me=r3.data||{},nmv=me.full_name||'Foydalanuvchi';
-  const hdr=`<section class="me"><div class="thumb av">${esc(initial(nmv))}</div><div><h2>${esc(nmv)}</h2><div class="meta"><span>${esc(me.phone||'')}</span></div></div></section>`;
-  const foot=`<div class="macts" style="margin-top:28px"><button class="btn alt" data-a="out">Chiqish</button></div>`;
-  const mp=st.myProv,pcard=mp?`<article class="mine"><h3><span class="tag ${mp.is_verified?'ok':''}">${mp.is_verified?'Tasdiqlangan usta':'Usta profili'}</span>${esc(mp.display_name)}</h3>
+  const hdr=`<section class="me"><div class="thumb av">${u(initial(nmv))}</div><div><h2>${u(nmv)}</h2><div class="meta"><span>${u(me.phone||'')}</span></div></div></section>`;
+  const lb=(l,t)=>`<button class="tile" data-a="lang" data-l="${l}" aria-pressed="${LANG===l}">${t}</button>`;
+  const foot=`<h2 class="gh">Til</h2><div class="tiles" translate="no">${lb('uz_latn',"O'zbekcha")}${lb('uz_cyrl','Ўзбекча')}</div>
+    <div class="macts" style="margin-top:28px"><button class="btn alt" data-a="out">Chiqish</button></div>`;
+  const mp=st.myProv,pcard=mp?`<article class="mine"><h3><span class="tag ${mp.is_verified?'ok':''}">${mp.is_verified?'Tasdiqlangan usta':'Usta profili'}</span>${u(mp.display_name)}</h3>
     <div class="meta"><span>${esc(catName(mp.category_id))}</span><span>${range(mp)}</span></div>
     <div class="macts"><button class="btn alt" data-a="pedit">Tahrirlash</button></div></article>`:'';
   if(!st.mine.length){L.innerHTML=hdr+pcard+`<p class="empty">${mp?"Tovar yoki ish e'loningiz yo'q.":"Sizda hali e'lon yo'q. «E'lon berish» tugmasini bosing."}</p>`+foot;bindMine(L);return}
   const live=x=>x.status==='active'&&new Date(x.expires_at)>Date.now();
   const lab=x=>x.status==='sold'?'Sotildi':x.status==='hidden'?'Yashirilgan':live(x)?'Faol':'Muddati tugagan';
   const left=x=>Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/DAY));
-  L.innerHTML=hdr+pcard+`<h2 class="gh">Mening e'lonlarim</h2>`+st.mine.map((x,i)=>`<article class="mine"><h3><span class="tag ${live(x)?'ok':''}">${lab(x)}</span>${esc(x.title)}</h3>
+  L.innerHTML=hdr+pcard+`<h2 class="gh">Mening e'lonlarim</h2>`+st.mine.map((x,i)=>`<article class="mine"><h3><span class="tag ${live(x)?'ok':''}">${lab(x)}</span>${u(x.title)}</h3>
     <div class="meta"><span>${money(x.price)}</span><span>${live(x)?left(x)+' kun qoldi':ago(x.created_at)}</span></div>
     <div class="macts">${live(x)?`<button class="btn alt" data-a="sold" data-i="${i}">Sotildi</button><button class="btn alt" data-a="ext" data-i="${i}">Muddatni uzaytirish</button>`
       :x.status==='hidden'?'':`<button class="btn" data-a="ext" data-i="${i}">Qayta faollashtirish</button>`}
@@ -342,6 +394,7 @@ async function loadMine(){
 function bindMine(L){
   L.onclick=async e=>{
     const b=e.target.closest('button[data-a]');if(!b)return;
+    if(b.dataset.a==='lang'){setLang(b.dataset.l);loadMine();return}
     if(b.dataset.a==='out'){sb.auth.signOut();return}
     if(b.dataset.a==='pedit'){openProv(st.myProv);return}
     const x=st.mine[b.dataset.i],a=b.dataset.a;b.disabled=true;
@@ -375,7 +428,7 @@ function openEdit(x){
     if(title.length<3){e.textContent='Sarlavhani yozing (kamida 3 belgi).';return}
     if(!/^\+998\d{9}$/.test(ph)){e.textContent="Telefon +998901234567 ko'rinishida bo'lsin.";return}
     $('#ok').disabled=true;
-    const {error}=await sb.from('listings').update({title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:(title+' '+desc).toLowerCase()}).eq('id',x.id);
+    const {error}=await sb.from('listings').update({title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc)}).eq('id',x.id);
     if(error){e.textContent="Saqlab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;return}
     d.close();loadMine();
   };
@@ -385,8 +438,8 @@ function openEdit(x){
 /* ---------- E'lon sahifasi ---------- */
 function openDetail(x){
   const d=$('#dlg'),p=esc(x.phone);
-  d.innerHTML=`<h2>${esc(x.title)}</h2><div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div>
-  ${x.images?.length?`<div class="gal">${x.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}<p><b class="price">${money(x.price)}</b></p><p style="white-space:pre-wrap">${esc(x.description||'')}</p>
+  d.innerHTML=`<h2>${u(x.title)}</h2><div class="meta"><span>${esc(catName(x.category_id))}</span><span>${esc(areaName(x.area_id))}</span><span>${ago(x.created_at)}</span></div>
+  ${x.images?.length?`<div class="gal">${x.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}<p><b class="price">${money(x.price)}</b></p><p style="white-space:pre-wrap">${u(x.description||'')}</p>
   <div class="acts"><a class="btn" href="tel:${p}">Qo'ng'iroq qilish</a><a class="btn alt" href="https://t.me/${p}" target="_blank" rel="noopener">Telegram</a></div>
   <div class="acts"><button class="btn alt" id="cl">Yopish</button></div>`;
   $('#cl').onclick=()=>d.close();d.showModal();
@@ -443,7 +496,7 @@ async function openAdd(sec){
     }
     const desc=$('#d').value.trim();
     const {error}=await sb.from('listings').insert({owner_id:st.uid,images:urls,section:$('#s').value,category_id:$('#c').value||null,area_id:$('#a').value||null,
-      title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:(title+' '+desc).toLowerCase()});
+      title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc)});
     if(error){e.textContent="Joylab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;$('#ok').textContent="E'lonni joylash";return}
     d.close();st.tab=$('#s').value;st.lcat='';st.q='';const qi=$('#q');if(qi)qi.value='';go('home');
   };
