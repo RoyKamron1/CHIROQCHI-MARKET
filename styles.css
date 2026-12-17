@@ -460,11 +460,6 @@ label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 14px; }
   box-shadow: 0 6px 18px rgba(89, 59, 45, 0.3);
 }
 
-body.page-open { overflow: hidden; }
-body.page-open .bn,
-body.page-open .bar,
-body.page-open header,
-body.page-open #list { display: none; }
 
 .detail-page {
   position: fixed;
