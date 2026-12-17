@@ -1,6 +1,8 @@
 /* listings.js
    E'lonlar: ro'yxat, to'liq ekranli ko'rish, galereya, qo'shish va rasm kichraytirish. */
 
+const safeTxt = s => (typeof u === 'function' ? u(s) : esc(s));
+const safeLat = s => (typeof lat === 'function' ? lat(s) : String(s || '').toLowerCase());
 const condSpan = x => (x.condition ? `<span>${x.condition === 'new' ? 'Yangi' : 'Ishlatilgan'}</span>` : '');
 const cleanTel = p => String(p || '').replace(/[^\d+]/g, '');
 
@@ -17,7 +19,7 @@ async function load() {
       .eq('section', st.tab)
       .gt('expires_at', new Date().toISOString());
 
-    if (st.q) q = q.ilike('search_text', '%' + lat(st.q).replace(/[%_,()]/g, ' ') + '%');
+    if (st.q) q = q.ilike('search_text', '%' + safeLat(st.q).replace(/[%_,()]/g, ' ') + '%');
     if (st.lcat) q = q.eq('category_id', st.lcat);
     if (st.farea) q = q.eq('area_id', st.farea);
     if (st.fmin != null) q = q.gte('price', st.fmin);
@@ -48,7 +50,7 @@ async function load() {
     <button type="button" class="row" data-i="${i}">
       ${x.images?.[0] ? `<img class="thumb" src="${esc(x.images[0])}" alt="" loading="lazy">` : '<div class="thumb ph" aria-hidden="true"></div>'}
       <div>
-        <h3>${top(x) ? '<span class="top">TOP</span>' : ''}${u(x.title)}</h3>
+        <h3>${top(x) ? '<span class="top">TOP</span>' : ''}${safeTxt(x.title)}</h3>
         <div class="meta">
           <span>${esc(catName(x.category_id))}</span>
           <span>${esc(areaName(x.area_id))}</span>
@@ -166,17 +168,17 @@ function openDetail(x) {
           ${condSpan(x)}
           <span>${ago(x.created_at)}</span>
         </div>
-        <h1 class="dp-h1">${u(x.title)}</h1>
+        <h1 class="dp-h1">${safeTxt(x.title)}</h1>
         <div class="dp-price">${money(x.price)}</div>
       </div>
       <div class="dp-card">
         <h2 class="dp-sec">Batafsil ma'lumot</h2>
-        <p class="dp-desc">${u(x.description || "Tavsif ko'rsatilmagan.")}</p>
+        <p class="dp-desc">${safeTxt(x.description || "Tavsif ko'rsatilmagan.")}</p>
         <div class="meta" style="margin-top:10px">
           <span>Manzil: ${esc(areaName(x.area_id))}</span>
         </div>
       </div>
-      ${modHtml('listing', x)}
+      ${typeof modHtml === 'function' ? modHtml('listing', x) : ''}
     </div>
     <div class="dp-bar">
       ${tel ? `<a class="btn" href="tel:${esc(tel)}">Qo'ng'iroq qilish</a>` : ''}
@@ -186,7 +188,7 @@ function openDetail(x) {
     p.querySelector('#bk').onclick = () => closePage(true);
     p.querySelector('#sh').onclick = () => shareItem('listing', x);
     bindGal(p, x.images);
-    bindMod(p, 'listing', x);
+    if (typeof bindMod === 'function') bindMod(p, 'listing', x);
   });
 }
 
@@ -296,7 +298,7 @@ async function openAdd(sec) {
       description: desc || null,
       price: pr === '' ? null : Number(pr),
       phone: ph,
-      search_text: lat(title + ' ' + desc)
+      search_text: safeLat(title + ' ' + desc)
     };
 
     let { error } = await sb.from('listings').insert(row);
