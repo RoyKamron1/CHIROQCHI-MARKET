@@ -4,7 +4,7 @@
 async function showApp(){
   clearInterval(poll);st.view='app';
   $('#app').innerHTML=`<header><div class="brand"><span class="dot"></span>Chiroqchi Market</div></header>
-  <div class="bar"><input id="q" type="search" placeholder="Qidirish" aria-label="Qidirish">
+  <div class="bar"><div class="srch"><input id="q" type="search" placeholder="Qidirish" aria-label="Qidirish"><button class="btn alt" id="ft">Filtr</button></div>
   <nav role="tablist"><button role="tab" data-t="tovar">Tovarlar</button><button role="tab" data-t="ish">Ishlar</button><button role="tab" data-t="prov">Ustalar</button></nav></div>
   <main id="list" aria-live="polite"></main>
   <div class="bn" role="navigation" aria-label="Asosiy menyu">
@@ -14,13 +14,15 @@ async function showApp(){
   <button data-s="cab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Kabinet</button></div>`;
   document.querySelectorAll('.bn button').forEach(b=>b.onclick=()=>b.dataset.s==='post'?openPost():go(b.dataset.s));
   $('#list').addEventListener('click',e=>{if(e.target.closest('#clr')){st.lcat='';load()}});
+  $('#ft').onclick=openFilter;
   let t;$('#q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{st.q=e.target.value.trim();load()},300)};
-  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;st.lcat='';st.pcat='';tabs();load()});
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{st.tab=b.dataset.t;st.lcat='';st.pcat='';resetTabFilters();tabs();load()});
   tabs();
   const [c,a]=await Promise.all([sb.from('categories').select('id,section,name').order('sort_order'),sb.from('areas').select('id,name').order('sort_order')]);
   st.cats=c.data||[];st.areas=a.data||[];
   const {data:rl}=await sb.from('profiles').select('role').eq('id',st.uid).maybeSingle();st.isAdmin=rl?.role==='admin';
   go('home');
+  openFromLink();
 }
 const tabs=()=>{document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===st.tab));
   const a=$('#add');if(a)a.textContent=st.tab==='prov'?(st.myProv?'Profilimni tahrirlash':"+ Usta sifatida qo'shilish"):"+ E'lon qo'shish"};

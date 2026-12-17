@@ -5,7 +5,7 @@ const DAY=864e5;
 async function loadMine(){
   const L=$('#list');
   const [r1,r2,r3]=await Promise.all([
-    sb.from('listings').select('id,title,description,price,phone,images,status,expires_at,category_id,area_id,created_at')
+    sb.from('listings').select('id,section,condition,title,description,price,phone,images,status,expires_at,category_id,area_id,created_at')
       .eq('owner_id',st.uid).order('created_at',{ascending:false}),
     sb.from('provider_profiles').select('user_id,display_name,phone,category_id,bio,price_from,price_to,experience_years,area_ids,images,is_verified')
       .eq('user_id',st.uid).maybeSingle(),
@@ -61,6 +61,7 @@ function openEdit(x){
   <label for="t">Sarlavha</label><input id="t" maxlength="100" value="${esc(x.title)}">
   <label for="d">Tavsif</label><textarea id="d" rows="4" maxlength="2000">${esc(x.description||'')}</textarea>
   <label for="p">Narx yoki maosh (so'm)</label><input id="p" inputmode="numeric" value="${x.price??''}">
+  ${x.section==='tovar'?`<label for="cn">Holati</label><select id="cn"><option value="">Ko'rsatilmasin</option><option value="new" ${x.condition==='new'?'selected':''}>Yangi</option><option value="used" ${x.condition==='used'?'selected':''}>Ishlatilgan</option></select>`:''}
   <label for="ph">Telefon</label><input id="ph" inputmode="tel" value="${esc(x.phone)}">
   <p class="err" id="e" role="alert"></p>
   <div class="acts"><button class="btn alt" id="x">Bekor qilish</button><button class="btn" id="ok">Saqlash</button></div>`;
@@ -70,7 +71,7 @@ function openEdit(x){
     if(title.length<3){e.textContent='Sarlavhani yozing (kamida 3 belgi).';return}
     if(!/^\+998\d{9}$/.test(ph)){e.textContent="Telefon +998901234567 ko'rinishida bo'lsin.";return}
     $('#ok').disabled=true;
-    const {error}=await sb.from('listings').update({title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc)}).eq('id',x.id);
+    const {error}=await sb.from('listings').update({title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc),...(x.section==='tovar'?{condition:$('#cn').value||null}:{})}).eq('id',x.id);
     if(error){e.textContent="Saqlab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;return}
     d.close();loadMine();
   };

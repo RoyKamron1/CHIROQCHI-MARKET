@@ -40,7 +40,7 @@ async function loadProvs(){
 }
 function renderProvs(){
   const L=$('#list'),q=lat(st.q);
-  st.provs=st.allProvs.filter(x=>(!st.pcat||x.category_id===st.pcat)&&(!q||lat(x.display_name+' '+(x.bio||'')+' '+catName(x.category_id)).includes(q)))
+  st.provs=st.allProvs.filter(x=>(!st.pcat||x.category_id===st.pcat)&&(!st.farea||(x.area_ids||[]).includes(st.farea)||(x.area_ids||[]).length>=st.areas.length-1)&&(!q||lat(x.display_name+' '+(x.bio||'')+' '+catName(x.category_id)).includes(q)))
     .sort((a,b)=>b.is_verified-a.is_verified);
   const opts=st.cats.filter(c=>c.section==='xizmat').map(c=>`<option value="${c.id}" ${c.id===st.pcat?'selected':''}>${esc(nm(c.name))}</option>`).join('');
   L.innerHTML=`<select id="pc" aria-label="Kasb bo'yicha" style="margin:8px 0"><option value="">Barcha kasblar</option>${opts}</select>`+
@@ -52,18 +52,24 @@ function renderProvs(){
   $('#pc').onchange=e=>{st.pcat=e.target.value;renderProvs()};
   L.querySelectorAll('.row').forEach(r=>r.onclick=()=>openProvDetail(st.provs[r.dataset.i]));
 }
+const areasText=ids=>{
+  const n=(ids||[]).length;if(!n)return '';
+  if(n>=st.areas.length-1)return 'Butun tuman';
+  const a=ids.map(areaName).filter(Boolean);
+  return a.length>6?a.slice(0,6).join(', ')+' va yana '+(a.length-6)+' ta':a.join(', ');
+};
 function openProvDetail(x){
-  const d=$('#dlg'),p=esc(x.phone),ar=(x.area_ids||[]).map(areaName).filter(Boolean);
+  const d=$('#dlg'),p=esc(x.phone),at=areasText(x.area_ids);
   d.innerHTML=`<h2>${u(x.display_name)}${x.is_verified?' <span class="tag ok">Tasdiqlangan</span>':''}</h2>
   <div class="meta"><span>${esc(catName(x.category_id))}</span>${x.experience_years?`<span>${x.experience_years} yil tajriba</span>`:''}</div>
   ${x.images?.length?`<div class="gal">${x.images.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}
   <p><b class="price">${range(x)}</b></p>
-  ${ar.length?`<p class="meta"><span>Boradigan joylar: ${esc(ar.join(', '))}</span></p>`:''}
+  ${at?`<p class="meta"><span>Boradigan joylar: ${esc(at)}</span></p>`:''}
   <p style="white-space:pre-wrap">${u(x.bio||'')}</p>
   <div class="acts"><a class="btn" href="tel:${p}">Qo'ng'iroq qilish</a><a class="btn alt" href="https://t.me/${p}" target="_blank" rel="noopener">Telegram</a></div>
   ${modHtml('provider',x)}
-  <div class="acts"><button class="btn alt" id="cl">Yopish</button></div>`;
-  $('#cl').onclick=()=>d.close();bindMod(d,'provider',x);d.showModal();
+  <div class="acts"><button class="btn alt" id="sh">Ulashish</button><button class="btn alt" id="cl">Yopish</button></div>`;
+  $('#cl').onclick=()=>d.close();$('#sh').onclick=()=>shareItem('provider',x);bindMod(d,'provider',x);d.showModal();
 }
 async function openProv(x){
   const d=$('#dlg'),xc=st.cats.filter(c=>c.section==='xizmat');
@@ -77,13 +83,19 @@ async function openProv(x){
   <label for="pf">Narx, so'mdan</label><input id="pf" inputmode="numeric" value="${x?.price_from??''}">
   <label for="pt">Narx, so'mgacha</label><input id="pt" inputmode="numeric" value="${x?.price_to??''}">
   <label for="ex">Tajriba (yil)</label><input id="ex" inputmode="numeric" value="${x?.experience_years??''}">
-  <label>Qaysi joylarga borasiz</label><div id="ar">${st.areas.map(a=>`<label style="font-weight:400;display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" style="width:auto" value="${a.id}" ${sel.includes(a.id)?'checked':''}>${esc(nm(a.name))}</label>`).join('')}</div>
+  <label>Qaysi joylarga borasiz</label>
+  <div class="acts" style="margin-top:0"><button type="button" class="btn alt" id="aall">Butun tuman</button><button type="button" class="btn alt" id="anone">Tozalash</button></div>
+  <input id="as" type="search" placeholder="Mahalla qidirish" aria-label="Mahalla qidirish" style="margin-top:8px">
+  <div id="ar" class="areabox">${st.areas.map(a=>`<label data-n="${esc(lat(nm(a.name)))}" style="font-weight:400;display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" style="width:auto" value="${a.id}" ${sel.includes(a.id)?'checked':''}>${esc(nm(a.name))}</label>`).join('')}</div>
   <label for="ph">Telefon</label><input id="ph" inputmode="tel" value="${esc(x?.phone||me?.phone||'+998')}">
   ${PICK}
   <p class="err" id="e" role="alert"></p>
   <div class="acts"><button type="button" class="btn alt" id="x">Bekor qilish</button><button type="button" class="btn" id="ok">Saqlash</button></div>
   ${x?`<div class="acts"><button type="button" class="btn alt" id="del">Profilni o'chirish</button></div>`:''}`;
   const q=s=>d.querySelector(s),pk=bindPick(d,x?.images);
+  q('#aall').onclick=()=>d.querySelectorAll('#ar input').forEach(i=>i.checked=true);
+  q('#anone').onclick=()=>d.querySelectorAll('#ar input').forEach(i=>i.checked=false);
+  q('#as').oninput=e=>{const v=lat(e.target.value);d.querySelectorAll('#ar label').forEach(l=>l.style.display=(!v||l.dataset.n.includes(v))?'flex':'none')};
   q('#x').onclick=()=>d.close();
   q('#ok').onclick=async()=>{
     const e=q('#e'),name=q('#n').value.trim(),phone=q('#ph').value.replace(/[\s()-]/g,'');
