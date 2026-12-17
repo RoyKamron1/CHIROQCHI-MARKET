@@ -1,4 +1,4 @@
-const C='cm-v14',F=['./','index.html','styles.css','config.js','core.js','i18n.js','auth.js','nav.js','listings.js','providers.js','cabinet.js','moderation.js','share.js','filters.js','app.js','manifest.json','icon-192.png'];
+const C='cm-v15',F=['./','index.html','styles.css','config.js','core.js','i18n.js','auth.js','nav.js','listings.js','providers.js','cabinet.js','moderation.js','share.js','filters.js','app.js','manifest.json','icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{
