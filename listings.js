@@ -5,20 +5,22 @@ async function load(){
   const L=$('#list');L.innerHTML='<p class="empty">Yuklanmoqda…</p>';
   if(st.tab==='prov')return loadProvs();
   if(st.tab==='mine')return loadMine();
-  let q=sb.from('listings').select('id,owner_id,title,description,price,phone,images,condition,created_at,top_until,category_id,area_id')
-    .eq('status','active').eq('section',st.tab).gt('expires_at',new Date().toISOString())
-    ;
+  const mk=wc=>{
+  let q=sb.from('listings').select('id,owner_id,title,description,price,phone,images,'+(wc?'condition,':'')+'created_at,top_until,category_id,area_id')
+    .eq('status','active').eq('section',st.tab).gt('expires_at',new Date().toISOString());
   if(st.q)q=q.ilike('search_text','%'+lat(st.q).replace(/[%_,()]/g,' ')+'%');
   if(st.lcat)q=q.eq('category_id',st.lcat);
   if(st.farea)q=q.eq('area_id',st.farea);
   if(st.fmin!=null)q=q.gte('price',st.fmin);
   if(st.fmax!=null)q=q.lte('price',st.fmax);
-  if(st.tab==='tovar'&&st.fcond)q=q.eq('condition',st.fcond);
+  if(wc&&st.tab==='tovar'&&st.fcond)q=q.eq('condition',st.fcond);
   if(st.sort==='cheap')q=q.order('price',{ascending:true,nullsFirst:false});
   else if(st.sort==='exp')q=q.order('price',{ascending:false,nullsFirst:false});
-  q=q.order('created_at',{ascending:false}).limit(60);
-  const {data,error}=await q;
-  if(error){L.innerHTML="<p class='empty'>E'lonlarni yuklab bo'lmadi. Sahifani yangilang.</p>";return}
+  return q.order('created_at',{ascending:false}).limit(60);
+  };
+  let {data,error}=await mk(true);
+  if(colMissing(error))({data,error}=await mk(false));
+  if(error){L.innerHTML="<p class='empty'>E'lonlarni yuklab bo'lmadi. Sahifani yangilang."+esc(techInfo(error))+"</p>";return}
   const now=Date.now(),top=x=>x.top_until&&new Date(x.top_until)>now?1:0;
   st.list=(data||[]).sort((a,b)=>top(b)-top(a));
   if(!st.list.length){L.innerHTML=chipHtml()+`<p class="empty">${st.q?'Hech narsa topilmadi.':"Hali e'lon yo'q. Birinchi bo'lib e'lon qo'shing."}</p>`;return}
@@ -90,9 +92,11 @@ async function openAdd(sec){
       }catch(x){e.textContent="Rasmni yuklab bo'lmadi. Boshqa rasm tanlang yoki qayta urinib ko'ring.";$('#ok').disabled=false;$('#ok').textContent="E'lonni joylash";return}
     }
     const desc=$('#d').value.trim();
-    const {error}=await sb.from('listings').insert({owner_id:st.uid,images:urls,condition:$('#s').value==='tovar'?($('#cn').value||null):null,section:$('#s').value,category_id:$('#c').value||null,area_id:$('#a').value||null,
-      title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc)});
-    if(error){e.textContent="Joylab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;$('#ok').textContent="E'lonni joylash";return}
+    const row={owner_id:st.uid,images:urls,condition:$('#s').value==='tovar'?($('#cn').value||null):null,section:$('#s').value,category_id:$('#c').value||null,area_id:$('#a').value||null,
+      title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc)};
+    let {error}=await sb.from('listings').insert(row);
+    if(colMissing(error)){delete row.condition;({error}=await sb.from('listings').insert(row))}
+    if(error){e.textContent="Joylab bo'lmadi. Qayta urinib ko'ring."+techInfo(error);$('#ok').disabled=false;$('#ok').textContent="E'lonni joylash";return}
     d.close();st.tab=$('#s').value;st.lcat='';st.q='';const qi=$('#q');if(qi)qi.value='';go('home');
   };
   d.showModal();

@@ -4,13 +4,15 @@
 const DAY=864e5;
 async function loadMine(){
   const L=$('#list');
-  const [r1,r2,r3]=await Promise.all([
+  let [r1,r2,r3]=await Promise.all([
     sb.from('listings').select('id,section,condition,title,description,price,phone,images,status,expires_at,category_id,area_id,created_at')
       .eq('owner_id',st.uid).order('created_at',{ascending:false}),
     sb.from('provider_profiles').select('user_id,display_name,phone,category_id,bio,price_from,price_to,experience_years,area_ids,images,is_verified')
       .eq('user_id',st.uid).maybeSingle(),
     sb.from('profiles').select('full_name,phone').eq('id',st.uid).maybeSingle()]);
-  if(r1.error){L.innerHTML="<p class='empty'>E'lonlaringizni yuklab bo'lmadi. Sahifani yangilang.</p>";return}
+  if(colMissing(r1.error))r1=await sb.from('listings').select('id,title,description,price,phone,images,status,expires_at,category_id,area_id,created_at')
+    .eq('owner_id',st.uid).order('created_at',{ascending:false});
+  if(r1.error){L.innerHTML="<p class='empty'>E'lonlaringizni yuklab bo'lmadi. Sahifani yangilang."+esc(techInfo(r1.error))+"</p>";return}
   st.mine=r1.data||[];st.myProv=r2.data||null;
   const me=r3.data||{},nmv=me.full_name||'Foydalanuvchi';
   const hdr=`<section class="me"><div class="thumb av">${u(initial(nmv))}</div><div><h2>${u(nmv)}</h2><div class="meta"><span>${u(me.phone||'')}</span></div></div></section>`;
@@ -71,7 +73,9 @@ function openEdit(x){
     if(title.length<3){e.textContent='Sarlavhani yozing (kamida 3 belgi).';return}
     if(!/^\+998\d{9}$/.test(ph)){e.textContent="Telefon +998901234567 ko'rinishida bo'lsin.";return}
     $('#ok').disabled=true;
-    const {error}=await sb.from('listings').update({title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc),...(x.section==='tovar'?{condition:$('#cn').value||null}:{})}).eq('id',x.id);
+    const patch={title,description:desc||null,price:pr?Number(pr):null,phone:ph,search_text:lat(title+' '+desc),...(x.section==='tovar'?{condition:$('#cn').value||null}:{})};
+    let {error}=await sb.from('listings').update(patch).eq('id',x.id);
+    if(colMissing(error)){delete patch.condition;({error}=await sb.from('listings').update(patch).eq('id',x.id))}
     if(error){e.textContent="Saqlab bo'lmadi. Qayta urinib ko'ring.";$('#ok').disabled=false;return}
     d.close();loadMine();
   };
