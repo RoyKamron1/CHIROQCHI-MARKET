@@ -1,19 +1,19 @@
 :root {
-  --bg: #F7F1E5;        /* Ipak oq - asosiy fon */
-  --card: #FFFFFF;      /* Kartochkalar foni */
-  --ink: #593B2D;       /* To'q jigarrang - asosiy matn */
-  --mut: #8A6E5E;       /* Yumshoq jigarrang - ikkinchi darajali matn */
-  --line: #E6DDD0;      /* Nozik chegara */
-  --ac: #963D36;        /* Anor qizil - asosiy tugmalar va narx */
-  --acink: #FFFFFF;     /* Anor qizil ustidagi matn */
-  --gold: #E5A52B;      /* Quyosh oltini - logotip, faol tab, TOP */
-  --gold-soft: #FBF1DC; /* Oltin yumshoq fon */
-  --amber: #D58B27;     /* Zarg'aldoq */
-  --hd: #F7F1E5;        /* Yuqori panel */
+  --bg: #F7F1E5;
+  --card: #FFFFFF;
+  --ink: #593B2D;
+  --mut: #8A6E5E;
+  --line: #E6DDD0;
+  --ac: #963D36;
+  --acink: #FFFFFF;
+  --gold: #E5A52B;
+  --gold-soft: #FBF1DC;
+  --amber: #D58B27;
+  --hd: #F7F1E5;
   --err: #B3261E;
 }
 
-* { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -360,7 +360,7 @@ main {
   line-height: 1;
 }
 
-/* Tugmalar (kamida 48px) */
+/* Tugmalar */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -459,6 +459,7 @@ label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 14px; }
   z-index: 50;
   box-shadow: 0 6px 18px rgba(89, 59, 45, 0.3);
 }
+
 body.page-open { overflow: hidden; }
 body.page-open .bn,
 body.page-open .bar,
