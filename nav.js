@@ -1,14 +1,8 @@
 /* nav.js
    Asosiy ekran qobig'i, tablar, pastki menyu, kategoriyalar va "E'lon berish". */
 
-const TABS = [
-  { id: 'tovar', label: "E'lonlar" },
-  { id: 'ish', label: 'Ishlar' },
-  { id: 'prov', label: 'Ustalar' }
-];
-
 async function showApp() {
-  clearInterval(poll);
+  if (typeof poll !== 'undefined') clearInterval(poll);
   st.view = 'app';
   $('#app').innerHTML = `
     <header>
@@ -20,7 +14,9 @@ async function showApp() {
         <button class="btn alt" id="ft" type="button">Filtr</button>
       </div>
       <nav role="tablist" aria-label="Bo'limlar">
-        ${TABS.map(t => `<button type="button" role="tab" data-t="${t.id}" aria-selected="${st.tab === t.id}">${t.label}</button>`).join('')}
+        <button type="button" role="tab" data-t="tovar">E'lonlar</button>
+        <button type="button" role="tab" data-t="ish">Ishlar</button>
+        <button type="button" role="tab" data-t="prov">Ustalar</button>
       </nav>
     </div>
     <main id="list" aria-live="polite"></main>
@@ -74,7 +70,7 @@ async function showApp() {
   st.isAdmin = rl?.role === 'admin';
 
   go('home');
-  openFromLink();
+  if (typeof openFromLink === 'function') openFromLink();
 }
 
 const tabs = () => {
@@ -94,6 +90,7 @@ const isPageOpen = () => {
 
 function openPage(html, onMount) {
   const p = $('#page');
+  if (!p) return;
   p.innerHTML = html;
   p.hidden = false;
   document.body.classList.add('page-open');
@@ -108,7 +105,7 @@ function closePage(fromPop = true) {
   p.hidden = true;
   p.innerHTML = '';
   document.body.classList.remove('page-open');
-  if (fromPop && history.state?.cmDetail) history.back();
+  if (fromPop && history.state && history.state.cmDetail) history.back();
 }
 
 /* ---------- Navigatsiya ---------- */
@@ -124,7 +121,8 @@ function go(sc) {
   document.querySelectorAll('.bn button[data-s]').forEach(b => b.removeAttribute('aria-current'));
   const cur = document.querySelector(`.bn button[data-s="${sc}"]`);
   if (cur) cur.setAttribute('aria-current', 'page');
-  $('.bar').hidden = sc !== 'home';
+  const bar = $('.bar');
+  if (bar) bar.hidden = sc !== 'home';
   tabs();
   if (sc === 'home') load();
   else if (sc === 'cats') renderCats();
