@@ -460,6 +460,8 @@ label { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 14px; }
   box-shadow: 0 6px 18px rgba(89, 59, 45, 0.3);
 }
 
+[hidden] { display: none !important; }
+.detail-page[hidden] { display: none !important; }
 
 .detail-page {
   position: fixed;
